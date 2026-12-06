@@ -1,0 +1,28 @@
+# --- Go ---
+*.exe
+*.test
+coverage.out
+/backend/bin/
+/backend/tmp/          # артефакты air (hot reload)
+
+# --- Node ---
+node_modules/
+dist/
+*.local
+
+# --- Окружение и секреты ---
+.env
+.env.*
+!.env.example
+
+# --- IDE ---
+.idea/
+.vscode/
+
+# --- ОС ---
+.DS_Store
+Thumbs.db
+
+# --- Логи и временные файлы ---
+*.log
+/tmp/
