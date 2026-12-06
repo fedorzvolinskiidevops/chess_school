@@ -1,0 +1,27 @@
+{
+  "name": "chess-school",
+  "version": "1.0.0",
+  "description": "Онлайн-школа шахмат: лендинг, курсы, личный кабинет ученика, оплаты, шахматный задачник и турниры + собственная админка (CMS).",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zvolinskiypvzozon/chess_school.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/zvolinskiypvzozon/chess_school/issues"
+  },
+  "homepage": "https://github.com/zvolinskiypvzozon/chess_school#readme",
+  "private": "true",
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "lefthook": "^2.3.1"
+  }
+}
