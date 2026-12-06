@@ -1,3 +1,6 @@
+env:
+  PATH: $HOME/.nvm/versions/node/v26.14.0/bin:$PATH
+
 commit-msg:
   commands:
     commitlint:
