@@ -3,7 +3,7 @@
 *.test
 coverage.out
 /backend/bin/
-/backend/tmp/          # артефакты air (hot reload)
+/backend/tmp/
 
 # --- Node ---
 node_modules/
