@@ -34,6 +34,10 @@ jobs:
         id: meta
         with:
           images: ghcr.io/${{ github.repository_owner }}/chess_${{ matrix.name }}
+          tags: |
+            type=ref,event=branch
+            type=sha
+            type=raw,value=latest
 
       - uses: docker/build-push-action@v6
         with:
