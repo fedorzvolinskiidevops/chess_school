@@ -78,8 +78,8 @@ func (s *Service) Courses(ctx context.Context, onlyPublished bool) ([]Course, er
 	return s.repo.Courses(ctx, onlyPublished)
 }
 
-func (s *Service) CourseBySlug(ctx context.Context, slug string) (Course, error) {
-	return s.repo.CourseBySlug(ctx, slug)
+func (s *Service) CourseBySlug(ctx context.Context, slug string, onlyPublished bool) (Course, error) {
+	return s.repo.CourseBySlug(ctx, slug, onlyPublished)
 }
 
 func (s *Service) LessonsByCourse(ctx context.Context, courseID string, onlyPublished bool) ([]Lesson, error) {

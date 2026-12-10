@@ -68,16 +68,17 @@ func (h *Handler) ListCourses(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) GetCourse(w http.ResponseWriter, r *http.Request) {
 	slug := chi.URLParam(r, "slug")
 
-	course, err := h.service.CourseBySlug(r.Context(), slug)
+	onlyPublished := true
+	if _, ok := auth.UserFrom(r.Context()); ok {
+		onlyPublished = false
+	}
+
+	course, err := h.service.CourseBySlug(r.Context(), slug, onlyPublished)
 	if err != nil {
 		h.fail(w, err)
 		return
 	}
 
-	onlyPublished := true
-	if _, ok := auth.UserFrom(r.Context()); ok {
-		onlyPublished = false
-	}
 	lessons, err := h.service.LessonsByCourse(r.Context(), course.ID, onlyPublished)
 	if err != nil {
 		h.fail(w, err)
