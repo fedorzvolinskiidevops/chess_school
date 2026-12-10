@@ -88,8 +88,12 @@ func (r *Repository) Courses(ctx context.Context, onlyPublished bool) ([]Course,
 	return list, rows.Err()
 }
 
-func (r *Repository) CourseBySlug(ctx context.Context, slug string) (Course, error) {
-	row := r.pool.QueryRow(ctx, `SELECT `+courseColumns+` FROM courses WHERE slug = $1`, slug)
+func (r *Repository) CourseBySlug(ctx context.Context, slug string, onlyPublished bool) (Course, error) {
+	q := `SELECT ` + courseColumns + ` FROM courses WHERE slug = $1`
+	if onlyPublished {
+		q += ` AND is_published = true`
+	}
+	row := r.pool.QueryRow(ctx, q, slug)
 	return scanCourse(row)
 }
 
