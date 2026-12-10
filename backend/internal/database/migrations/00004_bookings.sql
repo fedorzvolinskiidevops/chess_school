@@ -1,4 +1,6 @@
 -- +goose Up
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+
 CREATE TABLE booking_slots (
     id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     teacher_id UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
@@ -6,7 +8,7 @@ CREATE TABLE booking_slots (
     ends_at    TIMESTAMPTZ NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     CHECK (ends_at > starts_at),
-    EXCLUDE USING gist (teacher_id WITH =, tstzrange(starts_at, ends_at) WITH &&) WHERE (cancelled_at IS NULL)
+    EXCLUDE USING gist (teacher_id WITH =, tstzrange(starts_at, ends_at) WITH &&)
 );
 
 CREATE TABLE bookings (

@@ -62,11 +62,14 @@ func New(logger *slog.Logger, pool *pgxpool.Pool, jwtSecret string) http.Handler
 
 				r.Get("/bookings", bookingHandler.MyBookings)
 				r.Get("/slots", bookingHandler.ListSlots)
-				r.Post("/slots", bookingHandler.CreateSlot)
-				r.Delete("/slots/{slotID}", bookingHandler.DeleteSlot)
 				r.Post("/slots/{slotID}/book", bookingHandler.BookSlot)
 				r.Post("/bookings/{bookingID}/confirm", bookingHandler.ConfirmBooking)
 				r.Post("/bookings/{bookingID}/cancel", bookingHandler.CancelBooking)
+				r.Group(func(r chi.Router) {
+					r.Use(auth.RequireRoles("teacher", "admin"))
+					r.Post("/slots", bookingHandler.CreateSlot)
+					r.Delete("/slots/{slotID}", bookingHandler.DeleteSlot)
+				})
 				r.Group(func(r chi.Router) {
 					r.Use(auth.RequireRoles("teacher", "admin"))
 					r.Post("/admin/courses", coursesHandler.CreateCourse)
