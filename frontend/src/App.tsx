@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { getCourses } from './api'
 import type { Course } from './api'
 import './App.css'
@@ -48,7 +49,9 @@ function App() {
           <ul className="course-list">
             {courses.map((course) => (
               <li key={course.id} className="course-card">
-                <h2>{course.title}</h2>
+                <h2>
+                  <Link to={`/course/${course.slug}`}>{course.title}</Link>
+                </h2>
                 <span className={`level level-${course.level}`}>
                   {levelLabels[course.level]}
                 </span>

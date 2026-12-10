@@ -87,6 +87,23 @@ func (h *Handler) GetCourse(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"course": course, "lessons": lessons})
 }
 
+func (h *Handler) GetLesson(w http.ResponseWriter, r *http.Request) {
+	courseSlug := chi.URLParam(r, "slug")
+	lessonSlug := chi.URLParam(r, "lessonSlug")
+
+	onlyPublished := true
+	if _, ok := auth.UserFrom(r.Context()); ok {
+		onlyPublished = false
+	}
+
+	course, lesson, err := h.service.LessonInCourse(r.Context(), courseSlug, lessonSlug, onlyPublished)
+	if err != nil {
+		h.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"course": course, "lesson": lesson})
+}
+
 func (h *Handler) CreateCourse(w http.ResponseWriter, r *http.Request) {
 	var c Course
 	if err := json.NewDecoder(r.Body).Decode(&c); err != nil {

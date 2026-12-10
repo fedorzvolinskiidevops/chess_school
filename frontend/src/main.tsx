@@ -1,10 +1,20 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import './index.css'
 import App from './App.tsx'
+import { CoursePage } from './pages/CoursePage.tsx'
+import { LessonPage } from './pages/LessonPage.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<App />} />
+        <Route path="/course/:slug" element={<CoursePage />} />
+        <Route path="/course/:slug/lesson/:lessonSlug" element={<LessonPage />} />
+        <Route path="*" element={<p className="state state-error">Страница не найдена</p>} />
+      </Routes>
+    </BrowserRouter>
   </StrictMode>,
 )
