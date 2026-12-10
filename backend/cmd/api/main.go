@@ -39,7 +39,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:         cfg.Addr,
-		Handler:      server.New(logger, pool),
+		Handler:      server.New(logger, pool, cfg.JWTSecret),
 		ReadTimeout:  5 * time.Second,
 		WriteTimeout: 10 * time.Second,
 	}
