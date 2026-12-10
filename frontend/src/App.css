@@ -7,9 +7,84 @@
 .site-nav {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
   gap: 18px;
   padding: 14px 24px 0;
   font-size: 15px;
+}
+
+.nav-link {
+  font: inherit;
+  font-size: 15px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.resume-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  text-align: left;
+  padding: 14px 18px;
+  margin-bottom: 24px;
+  border: 1px solid var(--accent-border);
+  border-radius: 10px;
+  background: var(--accent-bg);
+}
+
+.resume-course {
+  color: var(--text);
+}
+
+.auth-sub {
+  margin: 8px 0 16px;
+  font-size: 16px;
+}
+
+.profile {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px 32px 48px;
+  width: 100%;
+  text-align: left;
+}
+
+.profile h2 {
+  margin: 24px 0 14px;
+}
+
+.profile-stats {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--social-bg);
+}
+
+.profile-course {
+  font-weight: normal;
+  color: var(--text);
+}
+
+.lesson-progress {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.lesson-progress-state {
+  font-size: 15px;
+  color: var(--text);
 }
 
 .site-header h1 {

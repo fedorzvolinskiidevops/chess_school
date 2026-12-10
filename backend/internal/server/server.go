@@ -10,6 +10,7 @@ import (
 
 	"github.com/zvolinskiypvzozon/chess_school/backend/internal/auth"
 	"github.com/zvolinskiypvzozon/chess_school/backend/internal/courses"
+	"github.com/zvolinskiypvzozon/chess_school/backend/internal/progress"
 )
 
 func New(logger *slog.Logger, pool *pgxpool.Pool, jwtSecret string) http.Handler {
@@ -29,6 +30,10 @@ func New(logger *slog.Logger, pool *pgxpool.Pool, jwtSecret string) http.Handler
 		coursesService := courses.NewService(coursesRepo)
 		coursesHandler := courses.NewHandler(coursesService, logger)
 
+		progressRepo := progress.NewRepository(pool)
+		progressService := progress.NewService(progressRepo)
+		progressHandler := progress.NewHandler(progressService, logger)
+
 		r.Route("/api/v1", func(r chi.Router) {
 			r.Post("/auth/register", handler.Register)
 			r.Post("/auth/login", handler.Login)
@@ -45,6 +50,9 @@ func New(logger *slog.Logger, pool *pgxpool.Pool, jwtSecret string) http.Handler
 			r.Group(func(r chi.Router) {
 				r.Use(auth.Authenticator(service))
 				r.Get("/me", handleMe)
+				r.Get("/progress", progressHandler.MyProgress)
+				r.Get("/lessons/{lessonID}/progress", progressHandler.GetLessonProgress)
+				r.Put("/lessons/{lessonID}/progress", progressHandler.UpsertLessonProgress)
 				r.Group(func(r chi.Router) {
 					r.Use(auth.RequireRoles("teacher", "admin"))
 					r.Post("/admin/courses", coursesHandler.CreateCourse)
