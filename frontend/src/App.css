@@ -447,3 +447,51 @@
 .admin h3 {
   margin: 24px 0 12px;
 }
+
+.puzzle-filters {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.puzzle-filters select {
+  font: inherit;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-h);
+}
+
+.puzzle-card .level,
+.puzzle-card .badge {
+  margin-right: 8px;
+}
+
+.puzzle-card h2 {
+  font-size: 20px;
+}
+
+.puzzle-board-wrap {
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.puzzle-message {
+  margin: 16px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.puzzle-message.status-solved {
+  color: #16a34a;
+}
+
+.puzzle-message.status-failed {
+  color: #dc2626;
+}
+
+.puzzle-restart {
+  margin-top: 14px;
+}

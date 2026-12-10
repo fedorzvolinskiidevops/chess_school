@@ -6,6 +6,8 @@ import { getMyProgress } from '../progressApi'
 import type { ProgressRef } from '../progressApi'
 import { fetchMyBookings, cancelBooking } from '../bookingApi'
 import type { BookingDetails } from '../bookingApi'
+import { fetchPuzzleStats } from '../puzzleApi'
+import type { PuzzleStats } from '../puzzleApi'
 
 const allowedRoles = new Set(['admin', 'teacher', 'student'])
 
@@ -110,17 +112,23 @@ export function ProfilePage() {
   const [user] = useState(currentUser())
   const [refs, setRefs] = useState<ProgressRef[] | null>(null)
   const [bookings, setBookings] = useState<BookingDetails[]>([])
+  const [puzzleStats, setPuzzleStats] = useState<PuzzleStats | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     if (!user) return
     let cancelled = false
-    Promise.all([getMyProgress(), fetchMyBookings().catch(() => [] as BookingDetails[])])
-      .then(([progressList, bookingList]) => {
+    Promise.all([
+      getMyProgress(),
+      fetchMyBookings().catch(() => [] as BookingDetails[]),
+      fetchPuzzleStats().catch(() => null),
+    ])
+      .then(([progressList, bookingList, stats]) => {
         if (cancelled) return
         setRefs(progressList)
         setBookings(bookingList)
+        setPuzzleStats(stats)
       })
       .catch((err: unknown) => {
         if (!cancelled) setError(err instanceof Error ? err.message : 'unknown error')
@@ -164,6 +172,16 @@ export function ProfilePage() {
         <span>
           В процессе: <strong>{inProgress}</strong>
         </span>
+        {puzzleStats && (
+          <>
+            <span>
+              Задач решено: <strong>{puzzleStats.solved_puzzles}</strong>
+            </span>
+            <span>
+              Попыток: <strong>{puzzleStats.attempts_total}</strong>
+            </span>
+          </>
+        )}
         {(user.role === 'admin' || user.role === 'teacher') && (
           <Link to="/admin" className="admin-button">
             Админка
