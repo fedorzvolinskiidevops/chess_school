@@ -1,12 +1,18 @@
 import { useEffect, useState } from 'react'
-import { Outlet, Link, Navigate } from 'react-router-dom'
-import { clearSession, currentUser, logout, login } from '../auth'
+import { Outlet, Link, Navigate, useNavigate } from 'react-router-dom'
+import { clearSession, currentUser, logout, login, sessionExpiredEvent } from '../auth'
 import type { AuthUser } from '../auth'
 
 const allowedRoles = new Set(['admin', 'teacher'])
 
 export function AdminLayout() {
   const [user, setUser] = useState<AuthUser | null>(currentUser())
+
+  useEffect(() => {
+    const onExpired = () => setUser(null)
+    window.addEventListener(sessionExpiredEvent, onExpired)
+    return () => window.removeEventListener(sessionExpiredEvent, onExpired)
+  }, [])
 
   if (!user || !allowedRoles.has(user.role)) {
     return <Navigate to="/admin/login" replace />
@@ -41,6 +47,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const navigate = useNavigate()
 
   useEffect(() => {
     const existing = currentUser()
@@ -55,7 +62,7 @@ export function LoginPage() {
     setSubmitting(true)
     try {
       await login(email, password)
-      window.location.assign('/admin')
+      navigate('/admin', { replace: true })
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Неизвестная ошибка')
       setSubmitting(false)

@@ -4,6 +4,14 @@
   text-align: center;
 }
 
+.site-nav {
+  display: flex;
+  justify-content: flex-end;
+  gap: 18px;
+  padding: 14px 24px 0;
+  font-size: 15px;
+}
+
 .site-header h1 {
   margin: 0 0 12px;
 }

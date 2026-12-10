@@ -5,6 +5,7 @@ import './index.css'
 import App from './App.tsx'
 import { CoursePage } from './pages/CoursePage.tsx'
 import { LessonPage } from './pages/LessonPage.tsx'
+import { PublicLayout } from './pages/PublicLayout.tsx'
 import { AdminLayout, LoginPage } from './pages/AdminShell.tsx'
 import { AdminCoursesPage } from './pages/AdminCoursesPage.tsx'
 import { AdminCoursePage } from './pages/AdminCoursePage.tsx'
@@ -13,9 +14,11 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<App />} />
-        <Route path="/course/:slug" element={<CoursePage />} />
-        <Route path="/course/:slug/lesson/:lessonSlug" element={<LessonPage />} />
+        <Route element={<PublicLayout />}>
+          <Route path="/" element={<App />} />
+          <Route path="/course/:slug" element={<CoursePage />} />
+          <Route path="/course/:slug/lesson/:lessonSlug" element={<LessonPage />} />
+        </Route>
         <Route path="/admin/login" element={<LoginPage />} />
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<AdminCoursesPage />} />
