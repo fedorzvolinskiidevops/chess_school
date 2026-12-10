@@ -91,6 +91,10 @@ export function AdminCoursePage() {
         return
       }
       await updateCourse(courseId, input)
+      if (input.slug !== slug) {
+        navigate(`/admin/courses/${input.slug}`, { replace: true })
+        return
+      }
       setSaved(true)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Не удалось сохранить')

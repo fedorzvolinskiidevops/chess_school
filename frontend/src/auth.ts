@@ -82,6 +82,8 @@ async function refreshSession(): Promise<void> {
 
 let refreshing: Promise<void> | null = null
 
+export const sessionExpiredEvent = 'cs:session-expired'
+
 function headersWithAuth(init: RequestInit): HeadersInit {
   return { ...init.headers, Authorization: `Bearer ${getAccessToken()}` }
 }
@@ -98,6 +100,7 @@ export async function authFetch(path: string, init: RequestInit = {}): Promise<R
     await refreshing
   } catch {
     clearSession()
+    window.dispatchEvent(new Event(sessionExpiredEvent))
     throw new UnauthorizedError()
   }
   return fetch(path, { ...init, headers: headersWithAuth(init) })
