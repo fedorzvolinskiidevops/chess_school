@@ -1,13 +1,24 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getLesson } from '../api'
 import type { Course, Lesson } from '../api'
+import { currentUser } from '../auth'
+import { getProgress, putProgress } from '../progressApi'
+import type { ProgressStatus } from '../progressApi'
+
+const heartbeatMs = 15000
 
 export function LessonPage() {
   const { slug: courseSlug = '', lessonSlug = '' } = useParams()
   const [data, setData] = useState<{ course: Course; lesson: Lesson } | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+
+  const user = currentUser()
+  const positionRef = useRef(0)
+  const timerRef = useRef<number | null>(null)
+  const [status, setStatus] = useState<ProgressStatus | null>(null)
+  const [savedAt, setSavedAt] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -29,6 +40,64 @@ export function LessonPage() {
       setLoading(true)
     }
   }, [courseSlug, lessonSlug])
+
+  const save = useCallback(
+    (nextStatus: ProgressStatus) => {
+      const lesson = data?.lesson
+      if (!lesson || !currentUser()) return Promise.resolve()
+      return putProgress(lesson.id, nextStatus, positionRef.current)
+        .then((rec) => {
+          setStatus(rec.status)
+          setSavedAt(new Date().toLocaleTimeString())
+        })
+        .catch(() => setSavedAt(''))
+    },
+    [data],
+  )
+
+  useEffect(() => {
+    if (!data || !user) return
+    let cancelled = false
+    getProgress(data.lesson.id)
+      .then((rec) => {
+        if (cancelled) return
+        if (rec) {
+          positionRef.current = rec.player_position
+          setStatus(rec.status)
+        }
+      })
+      .catch(() => {
+        // no saved progress yet
+      })
+
+    timerRef.current = window.setInterval(() => {
+      void save(status ?? 'in_progress')
+    }, heartbeatMs)
+
+    return () => {
+      cancelled = true
+      if (timerRef.current !== null) {
+        window.clearInterval(timerRef.current)
+        timerRef.current = null
+      }
+      setStatus(null)
+      setSavedAt('')
+    }
+  }, [data, user, save, status])
+
+  useEffect(() => {
+    if (!user) return
+    function onMessage(event: MessageEvent) {
+      if (typeof event.origin === 'string' && !event.origin.endsWith('rutube.ru')) return
+      const payload = event.data as { type?: string; value?: number } | string
+      if (!payload || typeof payload !== 'object') return
+      if (payload.type === 'player:timeupdate' && typeof payload.value === 'number') {
+        positionRef.current = Math.round(payload.value)
+      }
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [user])
 
   if (loading) return <p className="state">Загрузка…</p>
   if (error) {
@@ -63,6 +132,27 @@ export function LessonPage() {
       ) : (
         <p className="state">Видео к этому уроку ещё не добавлено</p>
       )}
+
+      {user && (
+        <div className="lesson-progress">
+          <button
+            type="button"
+            className="admin-button"
+            onClick={() => {
+              const next = status === 'completed' ? 'in_progress' : 'completed'
+              void save(next)
+            }}
+          >
+            {status === 'completed' ? 'Снять отметку «Пройден»' : 'Отметить «Пройден»'}
+          </button>
+          {status && <span className="lesson-progress-state">{stateLabel(status, savedAt)}</span>}
+        </div>
+      )}
     </article>
   )
+}
+
+function stateLabel(status: ProgressStatus, savedAt: string): string {
+  if (status === 'completed') return 'Урок пройден'
+  return savedAt ? `Прогресс сохранён в ${savedAt}` : 'Прогресс сохраняется автоматически'
 }

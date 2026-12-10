@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getCourses } from './api'
 import type { Course } from './api'
+import { currentUser } from './auth'
+import { getMyProgress } from './progressApi'
+import type { ProgressRef } from './progressApi'
 import './App.css'
 
 const levelLabels: Record<Course['level'], string> = {
@@ -14,6 +17,8 @@ function App() {
   const [courses, setCourses] = useState<Course[]>([])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [resume, setResume] = useState<ProgressRef | null>(null)
+  const signedIn = currentUser() !== null
 
   useEffect(() => {
     let cancelled = false
@@ -27,10 +32,22 @@ function App() {
       .finally(() => {
         if (!cancelled) setLoading(false)
       })
+    if (!signedIn) return () => {
+      cancelled = true
+    }
+    getMyProgress()
+      .then((list) => {
+        if (cancelled) return
+        const first = list.find((r) => r.status === 'in_progress') ?? null
+        setResume(first)
+      })
+      .catch(() => {
+        // progress is optional for the landing page
+      })
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [signedIn])
 
   return (
     <>
@@ -40,6 +57,20 @@ function App() {
       </header>
 
       <main className="site-main">
+        {resume && (
+          <div className="resume-banner">
+            <span>
+              Продолжить: <strong>{resume.lesson_title}</strong>
+              <span className="resume-course"> — курс «{resume.course_title}»</span>
+            </span>
+            <Link
+              to={`/course/${resume.course_slug}/lesson/${resume.lesson_slug}`}
+              className="admin-button"
+            >
+              Продолжить урок
+            </Link>
+          </div>
+        )}
         {loading && <p className="state">Загрузка…</p>}
         {error && <p className="state state-error">Ошибка загрузки: {error}</p>}
         {!loading && !error && courses.length === 0 && (

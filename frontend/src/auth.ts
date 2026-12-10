@@ -68,6 +68,27 @@ export async function login(email: string, password: string): Promise<AuthUser> 
   return data.user
 }
 
+export async function register(email: string, password: string): Promise<AuthUser> {
+  const response = await fetch('/api/v1/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  })
+  if (response.status === 409) {
+    throw new Error('Этот email уже зарегистрирован')
+  }
+  if (response.status === 400) {
+    const body = (await response.json().catch(() => ({}))) as { error?: string }
+    throw new Error(body.error ?? 'Проверьте email и пароль (минимум 8 символов)')
+  }
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`)
+  }
+  const data = (await response.json()) as TokenResponse
+  saveSession(data)
+  return data.user
+}
+
 async function refreshSession(): Promise<void> {
   const response = await fetch('/api/v1/auth/refresh', {
     method: 'POST',
