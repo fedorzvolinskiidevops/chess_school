@@ -41,6 +41,27 @@ func Authenticator(service *Service) func(http.Handler) http.Handler {
 	}
 }
 
+func OptionalAuth(service *Service) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			header := r.Header.Get(authorizationHeader)
+			if strings.HasPrefix(header, bearerPrefix) {
+				token := strings.TrimPrefix(header, bearerPrefix)
+				if userID, _, err := ParseAccessToken(service.jwtSecret, token); err == nil {
+					if user, err := service.repo.UserByID(r.Context(), userID); err == nil {
+						r = r.WithContext(WithUser(r.Context(), User{
+							ID:    user.ID,
+							Email: user.Email,
+							Role:  user.Role,
+						}))
+					}
+				}
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
 func RequireRoles(roles ...string) func(http.Handler) http.Handler {
 	allowed := make(map[string]struct{}, len(roles))
 	for _, role := range roles {
