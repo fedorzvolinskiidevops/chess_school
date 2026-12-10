@@ -39,6 +39,7 @@ func New(logger *slog.Logger, pool *pgxpool.Pool, jwtSecret string) http.Handler
 				r.Use(auth.OptionalAuth(service))
 				r.Get("/courses", coursesHandler.ListCourses)
 				r.Get("/courses/{slug}", coursesHandler.GetCourse)
+				r.Get("/courses/{slug}/lessons/{lessonSlug}", coursesHandler.GetLesson)
 			})
 
 			r.Group(func(r chi.Router) {

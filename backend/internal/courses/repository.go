@@ -172,6 +172,15 @@ func (r *Repository) LessonBySlug(ctx context.Context, slug string) (Lesson, err
 	return scanLesson(row)
 }
 
+func (r *Repository) LessonBySlugInCourse(ctx context.Context, courseID, slug string, onlyPublished bool) (Lesson, error) {
+	q := `SELECT ` + lessonColumns + ` FROM lessons WHERE course_id = $1 AND slug = $2`
+	if onlyPublished {
+		q += ` AND is_published = true`
+	}
+	row := r.pool.QueryRow(ctx, q, courseID, slug)
+	return scanLesson(row)
+}
+
 func (r *Repository) LessonByID(ctx context.Context, id string) (Lesson, error) {
 	row := r.pool.QueryRow(ctx, `SELECT `+lessonColumns+` FROM lessons WHERE id = $1`, id)
 	return scanLesson(row)

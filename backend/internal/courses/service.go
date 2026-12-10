@@ -90,6 +90,18 @@ func (s *Service) LessonBySlug(ctx context.Context, slug string) (Lesson, error)
 	return s.repo.LessonBySlug(ctx, slug)
 }
 
+func (s *Service) LessonInCourse(ctx context.Context, courseSlug, lessonSlug string, onlyPublished bool) (Course, Lesson, error) {
+	course, err := s.repo.CourseBySlug(ctx, courseSlug, onlyPublished)
+	if err != nil {
+		return Course{}, Lesson{}, err
+	}
+	lesson, err := s.repo.LessonBySlugInCourse(ctx, course.ID, lessonSlug, onlyPublished)
+	if err != nil {
+		return Course{}, Lesson{}, err
+	}
+	return course, lesson, nil
+}
+
 func (s *Service) UpdateCourse(ctx context.Context, id string, c Course) (Course, error) {
 	c.Slug = normalizeSlug(c.Slug)
 	if err := validateCourse(c); err != nil {
