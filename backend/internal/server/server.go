@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/zvolinskiypvzozon/chess_school/backend/internal/auth"
+	"github.com/zvolinskiypvzozon/chess_school/backend/internal/courses"
 )
 
 func New(logger *slog.Logger, pool *pgxpool.Pool, jwtSecret string) http.Handler {
@@ -24,6 +25,10 @@ func New(logger *slog.Logger, pool *pgxpool.Pool, jwtSecret string) http.Handler
 		service := auth.NewService(repo, jwtSecret)
 		handler := auth.NewHandler(service, logger)
 
+		coursesRepo := courses.NewRepository(pool)
+		coursesService := courses.NewService(coursesRepo)
+		coursesHandler := courses.NewHandler(coursesService, logger)
+
 		r.Route("/api/v1", func(r chi.Router) {
 			r.Post("/auth/register", handler.Register)
 			r.Post("/auth/login", handler.Login)
@@ -31,8 +36,23 @@ func New(logger *slog.Logger, pool *pgxpool.Pool, jwtSecret string) http.Handler
 			r.Post("/auth/logout", handler.Logout)
 
 			r.Group(func(r chi.Router) {
+				r.Use(auth.OptionalAuth(service))
+				r.Get("/courses", coursesHandler.ListCourses)
+				r.Get("/courses/{slug}", coursesHandler.GetCourse)
+			})
+
+			r.Group(func(r chi.Router) {
 				r.Use(auth.Authenticator(service))
 				r.Get("/me", handleMe)
+				r.Group(func(r chi.Router) {
+					r.Use(auth.RequireRoles("teacher", "admin"))
+					r.Post("/admin/courses", coursesHandler.CreateCourse)
+					r.Put("/admin/courses/{id}", coursesHandler.UpdateCourse)
+					r.Delete("/admin/courses/{id}", coursesHandler.DeleteCourse)
+					r.Post("/admin/courses/{id}/lessons", coursesHandler.CreateLesson)
+					r.Put("/admin/lessons/{lessonID}", coursesHandler.UpdateLesson)
+					r.Delete("/admin/lessons/{lessonID}", coursesHandler.DeleteLesson)
+				})
 				r.Group(func(r chi.Router) {
 					r.Use(auth.RequireRoles("admin"))
 					r.Get("/admin/ping", handleAdminPing)
