@@ -10,7 +10,10 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/zvolinskiypvzozon/chess_school/backend/internal/config"
+	"github.com/zvolinskiypvzozon/chess_school/backend/internal/database"
 	"github.com/zvolinskiypvzozon/chess_school/backend/internal/server"
 )
 
@@ -20,9 +23,23 @@ func main() {
 	logger := newLogger(cfg)
 	slog.SetDefault(logger)
 
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	var pool *pgxpool.Pool
+	if err := database.Migrate(ctx, cfg.DatabaseURL, logger); err != nil {
+		logger.Error("migrations failed", slog.Any("error", err))
+		os.Exit(1)
+	}
+
+	pool, err := database.Connect(ctx, cfg.DatabaseURL, logger)
+	if err != nil {
+		logger.Warn("postgres not available, starting without db", slog.Any("error", err))
+	}
+
 	srv := &http.Server{
 		Addr:         cfg.Addr,
-		Handler:      server.New(logger),
+		Handler:      server.New(logger, pool),
 		ReadTimeout:  5 * time.Second,
 		WriteTimeout: 10 * time.Second,
 	}
@@ -44,16 +61,21 @@ func main() {
 	select {
 	case err := <-errCh:
 		logger.Error("server failed", slog.Any("error", err))
+		if pool != nil {
+			pool.Close()
+		}
 		os.Exit(1)
 	case sig := <-stop:
 		logger.Info("shutting down", slog.String("signal", sig.String()))
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	if err := srv.Shutdown(ctx); err != nil {
+	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer shutdownCancel()
+	if err := srv.Shutdown(shutdownCtx); err != nil {
 		logger.Error("shutdown failed", slog.Any("error", err))
-		os.Exit(1)
+	}
+	if pool != nil {
+		pool.Close()
 	}
 	logger.Info("stopped")
 }
