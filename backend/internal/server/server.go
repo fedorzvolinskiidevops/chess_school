@@ -7,15 +7,39 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/zvolinskiypvzozon/chess_school/backend/internal/auth"
 )
 
-func New(logger *slog.Logger, pool *pgxpool.Pool) http.Handler {
+func New(logger *slog.Logger, pool *pgxpool.Pool, jwtSecret string) http.Handler {
 	r := chi.NewRouter()
 	r.Use(Logger(logger))
 	r.Use(Recoverer(logger))
 
 	r.Get("/healthz", handleHealthz)
 	r.Get("/readyz", readyHandler(pool))
+
+	if pool != nil {
+		repo := auth.NewRepository(pool)
+		service := auth.NewService(repo, jwtSecret)
+		handler := auth.NewHandler(service, logger)
+
+		r.Route("/api/v1", func(r chi.Router) {
+			r.Post("/auth/register", handler.Register)
+			r.Post("/auth/login", handler.Login)
+			r.Post("/auth/refresh", handler.Refresh)
+			r.Post("/auth/logout", handler.Logout)
+
+			r.Group(func(r chi.Router) {
+				r.Use(auth.Authenticator(service))
+				r.Get("/me", handleMe)
+				r.Group(func(r chi.Router) {
+					r.Use(auth.RequireRoles("admin"))
+					r.Get("/admin/ping", handleAdminPing)
+				})
+			})
+		})
+	}
 
 	return r
 }
@@ -36,6 +60,21 @@ func readyHandler(pool *pgxpool.Pool) http.HandlerFunc {
 		}
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ready"})
 	}
+}
+
+func handleMe(w http.ResponseWriter, r *http.Request) {
+	u, ok := auth.UserFrom(r.Context())
+	if !ok {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_ = json.NewEncoder(w).Encode(map[string]string{"id": u.ID, "email": u.Email, "role": u.Role})
+}
+
+func handleAdminPing(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]string{"status": "admin ok"})
 }
 
 func writeJSON(w http.ResponseWriter, code int, body map[string]string) {

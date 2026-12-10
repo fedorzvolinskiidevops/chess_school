@@ -7,6 +7,7 @@ type Config struct {
 	Env         string
 	LogLevel    string
 	DatabaseURL string
+	JWTSecret   string
 }
 
 func Load() Config {
@@ -15,6 +16,7 @@ func Load() Config {
 		Env:         getEnv("ENV", "dev"),
 		LogLevel:    getEnv("LOG_LEVEL", "info"),
 		DatabaseURL: getEnv("DATABASE_URL", "postgres://chess:chess@localhost:5432/chess_school?sslmode=disable"),
+		JWTSecret:   getEnv("JWT_SECRET", "dev-secret-change-me"),
 	}
 }
 
