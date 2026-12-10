@@ -12,6 +12,9 @@ import { AdminCoursePage } from './pages/AdminCoursePage.tsx'
 import { LoginPage, RegisterPage, ProfilePage } from './pages/AuthPages.tsx'
 import { BookingPage } from './pages/BookingPage.tsx'
 import { AdminSlotsPage } from './pages/AdminSlotsPage.tsx'
+import { PuzzlesPage } from './pages/PuzzlesPage.tsx'
+import { PuzzlePage } from './pages/PuzzlePage.tsx'
+import { AdminPuzzlesPage } from './pages/AdminPuzzlesPage.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -25,6 +28,8 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/booking" element={<BookingPage />} />
+          <Route path="/puzzles" element={<PuzzlesPage />} />
+          <Route path="/puzzles/:id" element={<PuzzlePage />} />
         </Route>
         <Route path="/admin/login" element={<AdminLoginPage />} />
         <Route path="/admin" element={<AdminLayout />}>
@@ -32,6 +37,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="courses/new" element={<AdminCoursePage />} />
           <Route path="courses/:slug" element={<AdminCoursePage />} />
           <Route path="slots" element={<AdminSlotsPage />} />
+          <Route path="puzzles" element={<AdminPuzzlesPage />} />
         </Route>
         <Route path="*" element={<p className="state state-error">Страница не найдена</p>} />
       </Routes>

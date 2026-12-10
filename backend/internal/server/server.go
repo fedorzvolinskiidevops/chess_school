@@ -12,6 +12,7 @@ import (
 	"github.com/zvolinskiypvzozon/chess_school/backend/internal/booking"
 	"github.com/zvolinskiypvzozon/chess_school/backend/internal/courses"
 	"github.com/zvolinskiypvzozon/chess_school/backend/internal/notify"
+	"github.com/zvolinskiypvzozon/chess_school/backend/internal/puzzle"
 	"github.com/zvolinskiypvzozon/chess_school/backend/internal/progress"
 )
 
@@ -36,9 +37,13 @@ func New(logger *slog.Logger, pool *pgxpool.Pool, jwtSecret string) http.Handler
 		progressService := progress.NewService(progressRepo)
 		progressHandler := progress.NewHandler(progressService, logger)
 
-		bookingRepo := booking.NewRepository(pool)
-		bookingService := booking.NewService(bookingRepo, notify.NewStub(logger))
-		bookingHandler := booking.NewHandler(bookingService, logger)
+	bookingRepo := booking.NewRepository(pool)
+	bookingService := booking.NewService(bookingRepo, notify.NewStub(logger))
+	bookingHandler := booking.NewHandler(bookingService, logger)
+
+	puzzleRepo := puzzle.NewRepository(pool)
+	puzzleService := puzzle.NewService(puzzleRepo)
+	puzzleHandler := puzzle.NewHandler(puzzleService, logger)
 
 		r.Route("/api/v1", func(r chi.Router) {
 			r.Post("/auth/register", handler.Register)
@@ -51,6 +56,9 @@ func New(logger *slog.Logger, pool *pgxpool.Pool, jwtSecret string) http.Handler
 				r.Get("/courses", coursesHandler.ListCourses)
 				r.Get("/courses/{slug}", coursesHandler.GetCourse)
 				r.Get("/courses/{slug}/lessons/{lessonSlug}", coursesHandler.GetLesson)
+				r.Get("/puzzles", puzzleHandler.ListPuzzles)
+				r.Get("/puzzles/{puzzleID}", puzzleHandler.GetPuzzle)
+				r.Post("/puzzles/{puzzleID}/check", puzzleHandler.CheckPuzzle)
 			})
 
 			r.Group(func(r chi.Router) {
@@ -62,6 +70,8 @@ func New(logger *slog.Logger, pool *pgxpool.Pool, jwtSecret string) http.Handler
 
 				r.Get("/bookings", bookingHandler.MyBookings)
 				r.Get("/slots", bookingHandler.ListSlots)
+				r.Get("/puzzles/me/stats", puzzleHandler.MyStats)
+				r.Post("/puzzles/{puzzleID}/attempt", puzzleHandler.SubmitAttempt)
 				r.Post("/slots/{slotID}/book", bookingHandler.BookSlot)
 				r.Post("/bookings/{bookingID}/confirm", bookingHandler.ConfirmBooking)
 				r.Post("/bookings/{bookingID}/cancel", bookingHandler.CancelBooking)
@@ -78,6 +88,13 @@ func New(logger *slog.Logger, pool *pgxpool.Pool, jwtSecret string) http.Handler
 					r.Post("/admin/courses/{id}/lessons", coursesHandler.CreateLesson)
 					r.Put("/admin/lessons/{lessonID}", coursesHandler.UpdateLesson)
 					r.Delete("/admin/lessons/{lessonID}", coursesHandler.DeleteLesson)
+				})
+				r.Group(func(r chi.Router) {
+					r.Use(auth.RequireRoles("teacher", "admin"))
+					r.Post("/admin/puzzles", puzzleHandler.CreatePuzzle)
+					r.Get("/admin/puzzles/{id}", puzzleHandler.AdminGetPuzzle)
+					r.Put("/admin/puzzles/{id}", puzzleHandler.UpdatePuzzle)
+					r.Delete("/admin/puzzles/{id}", puzzleHandler.DeletePuzzle)
 				})
 				r.Group(func(r chi.Router) {
 					r.Use(auth.RequireRoles("admin"))

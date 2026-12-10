@@ -15,6 +15,7 @@ export function SiteNav() {
   return (
     <nav className="site-nav">
       <Link to="/">Главная</Link>
+      <Link to="/puzzles">Задачник</Link>
       {user ? (
         <>
           <Link to="/profile">Кабинет</Link>
