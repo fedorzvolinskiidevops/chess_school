@@ -87,6 +87,14 @@
   color: var(--text);
 }
 
+.slot-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
 .site-header h1 {
   margin: 0 0 12px;
 }

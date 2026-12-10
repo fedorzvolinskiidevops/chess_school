@@ -18,6 +18,7 @@ export function SiteNav() {
       {user ? (
         <>
           <Link to="/profile">Кабинет</Link>
+          {user.role === 'student' && <Link to="/booking">Запись</Link>}
           <button
             type="button"
             className="nav-link"
@@ -32,6 +33,7 @@ export function SiteNav() {
         </>
       ) : (
         <>
+          <Link to="/booking">Запись на занятие</Link>
           <Link to="/login">Вход</Link>
           <Link to="/register">Регистрация</Link>
         </>

@@ -9,7 +9,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/zvolinskiypvzozon/chess_school/backend/internal/auth"
+	"github.com/zvolinskiypvzozon/chess_school/backend/internal/booking"
 	"github.com/zvolinskiypvzozon/chess_school/backend/internal/courses"
+	"github.com/zvolinskiypvzozon/chess_school/backend/internal/notify"
 	"github.com/zvolinskiypvzozon/chess_school/backend/internal/progress"
 )
 
@@ -34,6 +36,10 @@ func New(logger *slog.Logger, pool *pgxpool.Pool, jwtSecret string) http.Handler
 		progressService := progress.NewService(progressRepo)
 		progressHandler := progress.NewHandler(progressService, logger)
 
+		bookingRepo := booking.NewRepository(pool)
+		bookingService := booking.NewService(bookingRepo, notify.NewStub(logger))
+		bookingHandler := booking.NewHandler(bookingService, logger)
+
 		r.Route("/api/v1", func(r chi.Router) {
 			r.Post("/auth/register", handler.Register)
 			r.Post("/auth/login", handler.Login)
@@ -53,6 +59,14 @@ func New(logger *slog.Logger, pool *pgxpool.Pool, jwtSecret string) http.Handler
 				r.Get("/progress", progressHandler.MyProgress)
 				r.Get("/lessons/{lessonID}/progress", progressHandler.GetLessonProgress)
 				r.Put("/lessons/{lessonID}/progress", progressHandler.UpsertLessonProgress)
+
+				r.Get("/bookings", bookingHandler.MyBookings)
+				r.Get("/slots", bookingHandler.ListSlots)
+				r.Post("/slots", bookingHandler.CreateSlot)
+				r.Delete("/slots/{slotID}", bookingHandler.DeleteSlot)
+				r.Post("/slots/{slotID}/book", bookingHandler.BookSlot)
+				r.Post("/bookings/{bookingID}/confirm", bookingHandler.ConfirmBooking)
+				r.Post("/bookings/{bookingID}/cancel", bookingHandler.CancelBooking)
 				r.Group(func(r chi.Router) {
 					r.Use(auth.RequireRoles("teacher", "admin"))
 					r.Post("/admin/courses", coursesHandler.CreateCourse)
