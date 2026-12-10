@@ -10,6 +10,8 @@ import { AdminLayout, LoginPage as AdminLoginPage } from './pages/AdminShell.tsx
 import { AdminCoursesPage } from './pages/AdminCoursesPage.tsx'
 import { AdminCoursePage } from './pages/AdminCoursePage.tsx'
 import { LoginPage, RegisterPage, ProfilePage } from './pages/AuthPages.tsx'
+import { BookingPage } from './pages/BookingPage.tsx'
+import { AdminSlotsPage } from './pages/AdminSlotsPage.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -22,12 +24,14 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/booking" element={<BookingPage />} />
         </Route>
         <Route path="/admin/login" element={<AdminLoginPage />} />
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<AdminCoursesPage />} />
           <Route path="courses/new" element={<AdminCoursePage />} />
           <Route path="courses/:slug" element={<AdminCoursePage />} />
+          <Route path="slots" element={<AdminSlotsPage />} />
         </Route>
         <Route path="*" element={<p className="state state-error">Страница не найдена</p>} />
       </Routes>

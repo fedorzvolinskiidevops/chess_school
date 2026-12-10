@@ -4,6 +4,8 @@ import { login, register, currentUser } from '../auth'
 import type { AuthUser } from '../auth'
 import { getMyProgress } from '../progressApi'
 import type { ProgressRef } from '../progressApi'
+import { fetchMyBookings, cancelBooking } from '../bookingApi'
+import type { BookingDetails } from '../bookingApi'
 
 const allowedRoles = new Set(['admin', 'teacher', 'student'])
 
@@ -107,15 +109,18 @@ export function RegisterPage() {
 export function ProfilePage() {
   const [user] = useState(currentUser())
   const [refs, setRefs] = useState<ProgressRef[] | null>(null)
+  const [bookings, setBookings] = useState<BookingDetails[]>([])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     if (!user) return
     let cancelled = false
-    getMyProgress()
-      .then((list) => {
-        if (!cancelled) setRefs(list)
+    Promise.all([getMyProgress(), fetchMyBookings().catch(() => [] as BookingDetails[])])
+      .then(([progressList, bookingList]) => {
+        if (cancelled) return
+        setRefs(progressList)
+        setBookings(bookingList)
       })
       .catch((err: unknown) => {
         if (!cancelled) setError(err instanceof Error ? err.message : 'unknown error')
@@ -127,6 +132,15 @@ export function ProfilePage() {
       cancelled = true
     }
   }, [user])
+
+  async function handleCancelBooking(booking: BookingDetails) {
+    try {
+      await cancelBooking(booking.id)
+      setBookings((list) => list.map((b) => (b.id === booking.id ? { ...b, status: 'cancelled' } : b)))
+    } catch (err: unknown) {
+      window.alert(err instanceof Error ? err.message : 'Не удалось отменить')
+    }
+  }
 
   if (!user) return <Navigate to="/login" replace />
   if (loading) return <p className="state">Загрузка…</p>
@@ -155,7 +169,57 @@ export function ProfilePage() {
             Админка
           </Link>
         )}
+        {(user.role === 'admin' || user.role === 'teacher') && (
+          <Link to="/admin/slots" className="admin-button">
+            Мои слоты
+          </Link>
+        )}
+        {user.role === 'student' && (
+          <Link to="/booking" className="admin-button">
+            Записаться на занятие
+          </Link>
+        )}
       </div>
+      <h2>Мои занятия</h2>
+      {bookings.length === 0 ? (
+        <p className="state">
+          Занятий нет. {user.role === 'student' && <Link to="/booking">Выбрать время</Link>}
+        </p>
+      ) : (
+        <ul className="admin-lesson-list">
+          {bookings.map((b) => (
+            <li key={b.id}>
+              <div className="admin-lesson-row slot-row">
+                <span>
+                  {new Date(b.starts_at).toLocaleString('ru-RU', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                  {' — '}
+                  {new Date(b.ends_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
+                  <span className="profile-course"> — учитель {b.teacher_email}</span>
+                </span>
+                <span className="admin-lesson-actions">
+                  <span className={`badge ${b.status === 'confirmed' ? 'badge-live' : b.status === 'cancelled' ? '' : 'badge-draft'}`}>
+                    {b.status === 'confirmed' ? 'Подтверждено' : b.status === 'pending' ? 'Ожидает' : 'Отменено'}
+                  </span>
+                  {b.status === 'pending' && (
+                    <button
+                      type="button"
+                      className="admin-link admin-link-danger"
+                      onClick={() => void handleCancelBooking(b)}
+                    >
+                      Отменить
+                    </button>
+                  )}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
       <h2>История просмотра</h2>
       {!refs || refs.length === 0 ? (
         <p className="state">
