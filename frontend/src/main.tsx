@@ -14,6 +14,7 @@ import { BookingPage } from './pages/BookingPage.tsx'
 import { AdminSlotsPage } from './pages/AdminSlotsPage.tsx'
 import { PuzzlesPage } from './pages/PuzzlesPage.tsx'
 import { PuzzlePage } from './pages/PuzzlePage.tsx'
+import { PuzzleSetsPage } from './pages/PuzzleSetsPage.tsx'
 import { AdminPuzzlesPage } from './pages/AdminPuzzlesPage.tsx'
 
 createRoot(document.getElementById('root')!).render(
@@ -30,6 +31,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/booking" element={<BookingPage />} />
           <Route path="/puzzles" element={<PuzzlesPage />} />
           <Route path="/puzzles/:id" element={<PuzzlePage />} />
+          <Route path="/sets" element={<PuzzleSetsPage />} />
         </Route>
         <Route path="/admin/login" element={<AdminLoginPage />} />
         <Route path="/admin" element={<AdminLayout />}>
