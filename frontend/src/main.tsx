@@ -16,6 +16,7 @@ import { PuzzlesPage } from './pages/PuzzlesPage.tsx'
 import { PuzzlePage } from './pages/PuzzlePage.tsx'
 import { PuzzleSetsPage } from './pages/PuzzleSetsPage.tsx'
 import { AdminPuzzlesPage } from './pages/AdminPuzzlesPage.tsx'
+import { AdminBannersPage } from './pages/AdminBannersPage.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -40,6 +41,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="courses/:slug" element={<AdminCoursePage />} />
           <Route path="slots" element={<AdminSlotsPage />} />
           <Route path="puzzles" element={<AdminPuzzlesPage />} />
+          <Route path="banners" element={<AdminBannersPage />} />
         </Route>
         <Route path="*" element={<p className="state state-error">Страница не найдена</p>} />
       </Routes>

@@ -5,6 +5,8 @@ import type { Course } from './api'
 import { currentUser } from './auth'
 import { getMyProgress } from './progressApi'
 import type { ProgressRef } from './progressApi'
+import { fetchBannerSlot, registerBannerClick } from './bannerApi'
+import type { Banner } from './bannerApi'
 import './App.css'
 
 const levelLabels: Record<Course['level'], string> = {
@@ -18,6 +20,7 @@ function App() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [resume, setResume] = useState<ProgressRef | null>(null)
+  const [banner, setBanner] = useState<Banner | null>(null)
   const signedIn = currentUser() !== null
 
   useEffect(() => {
@@ -31,6 +34,13 @@ function App() {
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
+      })
+    fetchBannerSlot()
+      .then((b) => {
+        if (!cancelled) setBanner(b)
+      })
+      .catch(() => {
+        // banners are optional on the landing page
       })
     if (!signedIn) return () => {
       cancelled = true
@@ -70,6 +80,18 @@ function App() {
               Продолжить урок
             </Link>
           </div>
+        )}
+        {banner && (
+          <a
+            href={banner.target_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ad-banner"
+            onClick={() => void registerBannerClick(banner.id)}
+          >
+            <img src={banner.image_url} alt={banner.title} />
+            <span className="ad-banner-label">Реклама</span>
+          </a>
         )}
         {loading && <p className="state">Загрузка…</p>}
         {error && <p className="state state-error">Ошибка загрузки: {error}</p>}

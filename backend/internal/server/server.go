@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/zvolinskiypvzozon/chess_school/backend/internal/auth"
+	"github.com/zvolinskiypvzozon/chess_school/backend/internal/banner"
 	"github.com/zvolinskiypvzozon/chess_school/backend/internal/booking"
 	"github.com/zvolinskiypvzozon/chess_school/backend/internal/courses"
 	"github.com/zvolinskiypvzozon/chess_school/backend/internal/notify"
@@ -45,6 +46,10 @@ func New(logger *slog.Logger, pool *pgxpool.Pool, jwtSecret string) http.Handler
 	puzzleService := puzzle.NewService(puzzleRepo)
 	puzzleHandler := puzzle.NewHandler(puzzleService, logger)
 
+	bannerRepo := banner.NewRepository(pool)
+	bannerService := banner.NewService(bannerRepo)
+	bannerHandler := banner.NewHandler(bannerService, logger)
+
 		r.Route("/api/v1", func(r chi.Router) {
 			r.Post("/auth/register", handler.Register)
 			r.Post("/auth/login", handler.Login)
@@ -61,6 +66,8 @@ func New(logger *slog.Logger, pool *pgxpool.Pool, jwtSecret string) http.Handler
 				r.Post("/puzzles/{puzzleID}/check", puzzleHandler.CheckPuzzle)
 				r.Get("/puzzle-sets", puzzleHandler.ListSets)
 				r.Get("/puzzle-sets/{setID}", puzzleHandler.GetSet)
+				r.Get("/banners/slot", bannerHandler.GetSlot)
+				r.Post("/banners/{bannerID}/click", bannerHandler.RegisterClick)
 			})
 
 			r.Group(func(r chi.Router) {
@@ -103,6 +110,13 @@ func New(logger *slog.Logger, pool *pgxpool.Pool, jwtSecret string) http.Handler
 					r.Post("/admin/puzzle-sets", puzzleHandler.CreateSet)
 					r.Put("/admin/puzzle-sets/{setID}", puzzleHandler.UpdateSet)
 					r.Delete("/admin/puzzle-sets/{setID}", puzzleHandler.DeleteSet)
+				})
+				r.Group(func(r chi.Router) {
+					r.Use(auth.RequireRoles("admin"))
+					r.Get("/admin/banners", bannerHandler.ListBanners)
+					r.Post("/admin/banners", bannerHandler.CreateBanner)
+					r.Put("/admin/banners/{id}", bannerHandler.UpdateBanner)
+					r.Delete("/admin/banners/{id}", bannerHandler.DeleteBanner)
 				})
 				r.Group(func(r chi.Router) {
 					r.Use(auth.RequireRoles("admin"))
