@@ -67,6 +67,12 @@ func validatePuzzle(p Puzzle) error {
 		if err := g.PushNotationMove(m, chess.UCINotation{}, nil); err != nil {
 			return fmt.Errorf("%w: solution move %d is invalid", ErrValidation, i+1)
 		}
+		opIdx := i
+		if opIdx < len(p.OpponentMoves) && i < len(p.Solution)-1 {
+			if err := g.PushNotationMove(p.OpponentMoves[opIdx], chess.UCINotation{}, nil); err != nil {
+				return fmt.Errorf("%w: opponent move %d is invalid", ErrValidation, opIdx+1)
+			}
+		}
 	}
 	return nil
 }
@@ -139,24 +145,22 @@ func (s *Service) MyStats(ctx context.Context, userID string) (Stats, error) {
 	return s.repo.StatsByUser(ctx, userID)
 }
 
-// checkLine validates the user's moves against the full line.
-// solution alternates: user move, opponent reply, user move, ...
-// moves contains only the user's moves; after each correct user move
-// (except the last one) the opponent reply is applied automatically,
-// so the client just keeps sending user moves.
+// checkLine validates the user's moves. solution contains only the
+// user's moves; opponent[i] is the reply played after the user's move i
+// (except after the final one), so the client just keeps sending user
+// moves while the board replays the opponent replies.
 func checkLine(fen string, solution, opponent, moves []string) (MoveCheck, error) {
 	g, err := newGame(fen)
 	if err != nil {
 		return MoveCheck{}, err
 	}
 	uci := chess.UCINotation{}
-	totalUser := (len(solution) + 1) / 2
+	opponentReply := ""
 	for userIndex, m := range moves {
-		solIndex := userIndex * 2
-		if solIndex >= len(solution) {
+		if userIndex >= len(solution) {
 			return MoveCheck{Status: statusFailed, Correct: false}, nil
 		}
-		sol := solution[solIndex]
+		sol := solution[userIndex]
 		var userMove *chess.Move
 		for _, vm := range g.ValidMoves() {
 			if uci.Encode(g.Position(), &vm) == m {
@@ -173,24 +177,17 @@ func checkLine(fen string, solution, opponent, moves []string) (MoveCheck, error
 		if err := g.Move(userMove, nil); err != nil {
 			return MoveCheck{}, fmt.Errorf("%w: move %d is not a legal move", ErrValidation, userIndex+1)
 		}
-		if solIndex < len(solution)-1 {
-			opIdx := solIndex / 2
-			if opIdx < len(opponent) {
-				if err := g.PushNotationMove(opponent[opIdx], chess.UCINotation{}, nil); err != nil {
-					return MoveCheck{}, fmt.Errorf("%w: opponent move %d is invalid", ErrValidation, opIdx+1)
-				}
-				return MoveCheck{
-					Status:   statusInProgress,
-					Correct:  true,
-					Opponent: opponent[opIdx],
-				}, nil
+		if userIndex < len(solution)-1 && userIndex < len(opponent) {
+			if err := g.PushNotationMove(opponent[userIndex], chess.UCINotation{}, nil); err != nil {
+				return MoveCheck{}, fmt.Errorf("%w: opponent move %d is invalid", ErrValidation, userIndex+1)
 			}
+			opponentReply = opponent[userIndex]
 		}
 	}
-	if len(moves) >= totalUser {
+	if len(moves) >= len(solution) {
 		return MoveCheck{Status: statusSolved, Correct: true}, nil
 	}
-	return MoveCheck{Status: statusInProgress, Correct: true}, nil
+	return MoveCheck{Status: statusInProgress, Correct: true, Opponent: opponentReply}, nil
 }
 
 // --- sets ---
@@ -238,7 +235,9 @@ func (s *Service) AssignPuzzle(ctx context.Context, puzzleID, setID string) erro
 // --- Lichess import ---
 
 type lichessPuzzleResponse struct {
-	Game   string `json:"game"`
+	Game struct {
+		PGN string `json:"pgn"`
+	} `json:"game"`
 	Puzzle struct {
 		InitialPly int      `json:"initialPly"`
 		Solution   []string `json:"solution"`
@@ -321,17 +320,23 @@ func (s *Service) fetchLichess(ctx context.Context, id string) (string, []string
 	if err := json.NewDecoder(resp.Body).Decode(&data); err != nil {
 		return "", nil, fmt.Errorf("lichess response decode failed: %w", err)
 	}
-	return lichessToFENAndUCI(data.Game, data.Puzzle.InitialPly, data.Puzzle.Solution)
+	return lichessToFENAndUCI(data.Game.PGN, data.Puzzle.InitialPly, data.Puzzle.Solution)
 }
 
 // lichessToFENAndUCI replays the game PGN up to initialPly half-moves,
 // returns the FEN at that point and the lichess solution (UCI) as is.
 func lichessToFENAndUCI(pgnData string, initialPly int, solution []string) (string, []string, error) {
-	option, err := chess.PGN(strings.NewReader(pgnData))
+	// the puzzle API returns a bare movetext without tags; the PGN parser
+	// needs a complete game, so wrap it in minimal headers
+	wrapped := "[Event \"Lichess puzzle\"]\n[Site \"lichess.org\"]\n[Result \"*\"]\n\n" + pgnData + " *\n"
+	option, err := chess.PGN(strings.NewReader(wrapped))
 	if err != nil {
 		return "", nil, fmt.Errorf("%w: bad lichess PGN", ErrValidation)
 	}
 	game := chess.NewGame(option)
+	// after PGN load the cursor is at the end of the main line; rewind to start
+	for game.GoBack() {
+	}
 	for i := 0; i < initialPly; i++ {
 		if !game.GoForward() {
 			return "", nil, fmt.Errorf("%w: initialPly out of range", ErrValidation)
