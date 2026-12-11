@@ -17,6 +17,7 @@ import { PuzzlePage } from './pages/PuzzlePage.tsx'
 import { PuzzleSetsPage } from './pages/PuzzleSetsPage.tsx'
 import { AdminPuzzlesPage } from './pages/AdminPuzzlesPage.tsx'
 import { AdminBannersPage } from './pages/AdminBannersPage.tsx'
+import { SupportPage } from './pages/SupportPage.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -33,6 +34,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/puzzles" element={<PuzzlesPage />} />
           <Route path="/puzzles/:id" element={<PuzzlePage />} />
           <Route path="/sets" element={<PuzzleSetsPage />} />
+          <Route path="/support" element={<SupportPage />} />
         </Route>
         <Route path="/admin/login" element={<AdminLoginPage />} />
         <Route path="/admin" element={<AdminLayout />}>
