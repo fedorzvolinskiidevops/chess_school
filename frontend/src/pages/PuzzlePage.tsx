@@ -62,6 +62,20 @@ export function PuzzlePage() {
           } else if (result.status === 'failed') {
             finishedRef.current = true
             setMessage(result.expected ? `Неверно. Ожидался ход ${result.expected}.` : 'Неверно.')
+          } else if (result.status === 'in_progress' && result.opponent) {
+            const opponentUci = result.opponent
+            window.setTimeout(() => {
+              const reply = {
+                from: opponentUci.slice(0, 2),
+                to: opponentUci.slice(2, 4),
+                promotion: opponentUci.slice(4) || 'q',
+              }
+              try {
+                game.move(reply)
+              } catch {
+                // opponent reply is always legal; ignore
+              }
+            }, 400)
           }
         })
         .catch((err: unknown) => {

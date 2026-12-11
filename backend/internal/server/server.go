@@ -59,6 +59,8 @@ func New(logger *slog.Logger, pool *pgxpool.Pool, jwtSecret string) http.Handler
 				r.Get("/puzzles", puzzleHandler.ListPuzzles)
 				r.Get("/puzzles/{puzzleID}", puzzleHandler.GetPuzzle)
 				r.Post("/puzzles/{puzzleID}/check", puzzleHandler.CheckPuzzle)
+				r.Get("/puzzle-sets", puzzleHandler.ListSets)
+				r.Get("/puzzle-sets/{setID}", puzzleHandler.GetSet)
 			})
 
 			r.Group(func(r chi.Router) {
@@ -71,6 +73,7 @@ func New(logger *slog.Logger, pool *pgxpool.Pool, jwtSecret string) http.Handler
 				r.Get("/bookings", bookingHandler.MyBookings)
 				r.Get("/slots", bookingHandler.ListSlots)
 				r.Get("/puzzles/me/stats", puzzleHandler.MyStats)
+				r.Get("/puzzles/me/sets", puzzleHandler.MySetProgress)
 				r.Post("/puzzles/{puzzleID}/attempt", puzzleHandler.SubmitAttempt)
 				r.Post("/slots/{slotID}/book", bookingHandler.BookSlot)
 				r.Post("/bookings/{bookingID}/confirm", bookingHandler.ConfirmBooking)
@@ -95,6 +98,11 @@ func New(logger *slog.Logger, pool *pgxpool.Pool, jwtSecret string) http.Handler
 					r.Get("/admin/puzzles/{id}", puzzleHandler.AdminGetPuzzle)
 					r.Put("/admin/puzzles/{id}", puzzleHandler.UpdatePuzzle)
 					r.Delete("/admin/puzzles/{id}", puzzleHandler.DeletePuzzle)
+					r.Post("/admin/puzzles/import-lichess", puzzleHandler.ImportLichess)
+					r.Post("/admin/puzzles/{id}/assign", puzzleHandler.AssignPuzzle)
+					r.Post("/admin/puzzle-sets", puzzleHandler.CreateSet)
+					r.Put("/admin/puzzle-sets/{setID}", puzzleHandler.UpdateSet)
+					r.Delete("/admin/puzzle-sets/{setID}", puzzleHandler.DeleteSet)
 				})
 				r.Group(func(r chi.Router) {
 					r.Use(auth.RequireRoles("admin"))

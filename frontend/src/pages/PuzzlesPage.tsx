@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { fetchPuzzles } from '../puzzleApi'
 import type { PublicPuzzle } from '../puzzleApi'
 
-const THEMES = ['мат в 1', 'мат в 2', 'тактика', 'дебют', 'эндшпиль']
+const THEMES = ['мат в 1', 'мат в 2', 'тактика', 'дебют', 'эндшпиль', 'lichess']
 
 export function PuzzlesPage() {
   const [puzzles, setPuzzles] = useState<PublicPuzzle[]>([])
@@ -11,12 +11,15 @@ export function PuzzlesPage() {
   const [loading, setLoading] = useState(true)
   const [theme, setTheme] = useState('')
   const [difficulty, setDifficulty] = useState('')
+  const [searchParams] = useSearchParams()
+  const setId = searchParams.get('set_id') ?? ''
 
   const load = useCallback(() => {
     const difficultyNum = Number(difficulty)
     fetchPuzzles({
       theme: theme || undefined,
       difficulty: difficulty ? difficultyNum : undefined,
+      set_id: setId || undefined,
     })
       .then((list) => {
         setPuzzles(list)
@@ -24,7 +27,7 @@ export function PuzzlesPage() {
       })
       .catch((err: unknown) => setError(err instanceof Error ? err.message : 'unknown error'))
       .finally(() => setLoading(false))
-  }, [theme, difficulty])
+  }, [theme, difficulty, setId])
 
   useEffect(() => {
     load()
@@ -32,6 +35,9 @@ export function PuzzlesPage() {
 
   return (
     <section className="profile">
+      <p className="breadcrumbs">
+        <Link to="/sets">← Серии задач</Link>
+      </p>
       <h1>Задачник</h1>
       <p className="auth-sub">Решайте шахматные задачи и отслеживайте свой прогресс.</p>
       <div className="puzzle-filters">

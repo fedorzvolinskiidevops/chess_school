@@ -60,6 +60,7 @@ type publicPuzzle struct {
 	MoveCount  int       `json:"move_count"`
 	Theme      string    `json:"theme"`
 	Difficulty int       `json:"difficulty"`
+	SetID      string    `json:"set_id,omitempty"`
 	CreatedAt  time.Time `json:"created_at"`
 }
 
@@ -68,28 +69,33 @@ func toPublic(p Puzzle) publicPuzzle {
 		ID:         p.ID,
 		Title:      p.Title,
 		FEN:        p.FEN,
-		MoveCount:  len(p.Solution),
+		MoveCount:  (len(p.Solution) + 1) / 2,
 		Theme:      p.Theme,
 		Difficulty: p.Difficulty,
+		SetID:      p.SetID,
 		CreatedAt:  p.CreatedAt,
 	}
 }
 
 type puzzleRequest struct {
-	Title      string   `json:"title"`
-	FEN        string   `json:"fen"`
-	Solution   []string `json:"solution"`
-	Theme      string   `json:"theme"`
-	Difficulty int      `json:"difficulty"`
+	Title         string   `json:"title"`
+	FEN           string   `json:"fen"`
+	Solution      []string `json:"solution"`
+	OpponentMoves []string `json:"opponent_moves"`
+	Theme         string   `json:"theme"`
+	Difficulty    int      `json:"difficulty"`
+	SetID         string   `json:"set_id"`
 }
 
 func (req puzzleRequest) toPuzzle() Puzzle {
 	return Puzzle{
-		Title:      req.Title,
-		FEN:        req.FEN,
-		Solution:   req.Solution,
-		Theme:      req.Theme,
-		Difficulty: req.Difficulty,
+		Title:         req.Title,
+		FEN:           req.FEN,
+		Solution:      req.Solution,
+		OpponentMoves: req.OpponentMoves,
+		Theme:         req.Theme,
+		Difficulty:    req.Difficulty,
+		SetID:         req.SetID,
 	}
 }
 
@@ -106,7 +112,10 @@ func decodeBody(w http.ResponseWriter, r *http.Request, dst any) bool {
 }
 
 func (h *Handler) ListPuzzles(w http.ResponseWriter, r *http.Request) {
-	f := Filters{Theme: r.URL.Query().Get("theme")}
+	f := Filters{
+		Theme: r.URL.Query().Get("theme"),
+		SetID: r.URL.Query().Get("set_id"),
+	}
 	if raw := r.URL.Query().Get("difficulty"); raw != "" {
 		d, err := strconv.Atoi(raw)
 		if err != nil {
@@ -231,4 +240,138 @@ func (h *Handler) DeletePuzzle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+}
+
+type setRequest struct {
+	Title       string `json:"title"`
+	Description string `json:"description"`
+}
+
+func (h *Handler) CreateSet(w http.ResponseWriter, r *http.Request) {
+	u, ok := auth.UserFrom(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	var req setRequest
+	if !decodeBody(w, r, &req) {
+		return
+	}
+	created, err := h.service.CreateSet(r.Context(), u.ID, Set{Title: req.Title, Description: req.Description})
+	if err != nil {
+		h.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]any{"set": created})
+}
+
+func (h *Handler) ListSets(w http.ResponseWriter, r *http.Request) {
+	list, err := h.service.ListSets(r.Context())
+	if err != nil {
+		h.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"sets": list})
+}
+
+func (h *Handler) GetSet(w http.ResponseWriter, r *http.Request) {
+	x, err := h.service.Set(r.Context(), chi.URLParam(r, "setID"))
+	if err != nil {
+		h.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"set": x})
+}
+
+func (h *Handler) UpdateSet(w http.ResponseWriter, r *http.Request) {
+	var req setRequest
+	if !decodeBody(w, r, &req) {
+		return
+	}
+	updated, err := h.service.UpdateSet(r.Context(), chi.URLParam(r, "setID"), Set{Title: req.Title, Description: req.Description})
+	if err != nil {
+		h.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"set": updated})
+}
+
+func (h *Handler) DeleteSet(w http.ResponseWriter, r *http.Request) {
+	if err := h.service.DeleteSet(r.Context(), chi.URLParam(r, "setID")); err != nil {
+		h.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+}
+
+type mySetProgress struct {
+	SetWithStats
+	SolvedByUser int `json:"solved_by_user"`
+}
+
+func (h *Handler) MySetProgress(w http.ResponseWriter, r *http.Request) {
+	u, ok := auth.UserFrom(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	sets, err := h.service.ListSets(r.Context())
+	if err != nil {
+		h.fail(w, err)
+		return
+	}
+	progress, err := h.service.SetProgress(r.Context(), u.ID)
+	if err != nil {
+		h.fail(w, err)
+		return
+	}
+	bySet := make(map[string]int, len(progress))
+	for _, p := range progress {
+		bySet[p.SetID] = p.SolvedByUser
+	}
+	list := make([]mySetProgress, 0, len(sets))
+	for _, x := range sets {
+		list = append(list, mySetProgress{SetWithStats: x, SolvedByUser: bySet[x.ID]})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"sets": list})
+}
+
+type assignRequest struct {
+	SetID string `json:"set_id"`
+}
+
+func (h *Handler) AssignPuzzle(w http.ResponseWriter, r *http.Request) {
+	var req assignRequest
+	if !decodeBody(w, r, &req) {
+		return
+	}
+	if err := h.service.AssignPuzzle(r.Context(), chi.URLParam(r, "id"), req.SetID); err != nil {
+		h.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "assigned"})
+}
+
+type importRequest struct {
+	URL   string `json:"url"`
+	Title string `json:"title"`
+	SetID string `json:"set_id"`
+}
+
+func (h *Handler) ImportLichess(w http.ResponseWriter, r *http.Request) {
+	u, ok := auth.UserFrom(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	var req importRequest
+	if !decodeBody(w, r, &req) {
+		return
+	}
+	created, err := h.service.ImportLichess(r.Context(), u.ID, req.URL, req.Title, req.SetID)
+	if err != nil {
+		h.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]any{"puzzle": created})
 }
