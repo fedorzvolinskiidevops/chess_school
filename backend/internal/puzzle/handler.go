@@ -69,7 +69,7 @@ func toPublic(p Puzzle) publicPuzzle {
 		ID:         p.ID,
 		Title:      p.Title,
 		FEN:        p.FEN,
-		MoveCount:  (len(p.Solution) + 1) / 2,
+		MoveCount:  len(p.Solution),
 		Theme:      p.Theme,
 		Difficulty: p.Difficulty,
 		SetID:      p.SetID,
