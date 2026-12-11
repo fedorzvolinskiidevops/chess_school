@@ -15,6 +15,7 @@ export function SiteNav() {
   return (
     <nav className="site-nav">
       <Link to="/">Главная</Link>
+      <Link to="/tracks">Программа</Link>
       <Link to="/sets">Серии</Link>
       <Link to="/puzzles">Задачник</Link>
       <Link to="/support">Поддержать</Link>

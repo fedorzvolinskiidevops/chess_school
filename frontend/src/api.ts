@@ -6,6 +6,7 @@ export interface Course {
   title: string
   description: string
   level: CourseLevel
+  track_id?: string
   is_published: boolean
   created_at: string
   updated_at: string

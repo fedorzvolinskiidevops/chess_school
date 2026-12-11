@@ -15,6 +15,7 @@ import (
 	"github.com/zvolinskiypvzozon/chess_school/backend/internal/notify"
 	"github.com/zvolinskiypvzozon/chess_school/backend/internal/puzzle"
 	"github.com/zvolinskiypvzozon/chess_school/backend/internal/progress"
+	"github.com/zvolinskiypvzozon/chess_school/backend/internal/tracks"
 )
 
 func New(logger *slog.Logger, pool *pgxpool.Pool, jwtSecret string) http.Handler {
@@ -46,9 +47,13 @@ func New(logger *slog.Logger, pool *pgxpool.Pool, jwtSecret string) http.Handler
 	puzzleService := puzzle.NewService(puzzleRepo)
 	puzzleHandler := puzzle.NewHandler(puzzleService, logger)
 
-	bannerRepo := banner.NewRepository(pool)
-	bannerService := banner.NewService(bannerRepo)
-	bannerHandler := banner.NewHandler(bannerService, logger)
+		bannerRepo := banner.NewRepository(pool)
+		bannerService := banner.NewService(bannerRepo)
+		bannerHandler := banner.NewHandler(bannerService, logger)
+
+		tracksRepo := tracks.NewRepository(pool)
+		tracksService := tracks.NewService(tracksRepo, logger)
+		tracksHandler := tracks.NewHandler(tracksService, logger)
 
 		r.Route("/api/v1", func(r chi.Router) {
 			r.Post("/auth/register", handler.Register)
@@ -58,6 +63,8 @@ func New(logger *slog.Logger, pool *pgxpool.Pool, jwtSecret string) http.Handler
 
 			r.Group(func(r chi.Router) {
 				r.Use(auth.OptionalAuth(service))
+				r.Get("/tracks", tracksHandler.ListTracks)
+				r.Get("/tracks/{slug}", tracksHandler.GetTrack)
 				r.Get("/courses", coursesHandler.ListCourses)
 				r.Get("/courses/{slug}", coursesHandler.GetCourse)
 				r.Get("/courses/{slug}/lessons/{lessonSlug}", coursesHandler.GetLesson)

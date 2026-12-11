@@ -17,6 +17,7 @@ type Course struct {
 	Title       string    `json:"title"`
 	Description string    `json:"description"`
 	Level       string    `json:"level"`
+	TrackID     string    `json:"track_id,omitempty"`
 	IsPublished bool      `json:"is_published"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
@@ -43,11 +44,11 @@ func NewRepository(pool *pgxpool.Pool) *Repository {
 	return &Repository{pool: pool}
 }
 
-const courseColumns = `id, slug, title, description, level, is_published, created_at, updated_at`
+const courseColumns = `id, slug, title, description, level, COALESCE(track_id::text, ''), is_published, created_at, updated_at`
 
 func scanCourse(row pgx.Row) (Course, error) {
 	var c Course
-	if err := row.Scan(&c.ID, &c.Slug, &c.Title, &c.Description, &c.Level, &c.IsPublished, &c.CreatedAt, &c.UpdatedAt); err != nil {
+	if err := row.Scan(&c.ID, &c.Slug, &c.Title, &c.Description, &c.Level, &c.TrackID, &c.IsPublished, &c.CreatedAt, &c.UpdatedAt); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Course{}, ErrNotFound
 		}
@@ -58,9 +59,9 @@ func scanCourse(row pgx.Row) (Course, error) {
 
 func (r *Repository) CreateCourse(ctx context.Context, c Course) (Course, error) {
 	row := r.pool.QueryRow(ctx, `
-		INSERT INTO courses (slug, title, description, level, is_published)
-		VALUES ($1, $2, $3, $4, $5)
-		RETURNING `+courseColumns, c.Slug, c.Title, c.Description, c.Level, c.IsPublished)
+		INSERT INTO courses (slug, title, description, level, track_id, is_published)
+		VALUES ($1, $2, $3, $4, NULLIF($5, '')::uuid, $6)
+		RETURNING `+courseColumns, c.Slug, c.Title, c.Description, c.Level, c.TrackID, c.IsPublished)
 	return scanCourse(row)
 }
 
@@ -105,9 +106,9 @@ func (r *Repository) CourseByID(ctx context.Context, id string) (Course, error) 
 func (r *Repository) UpdateCourse(ctx context.Context, c Course) (Course, error) {
 	row := r.pool.QueryRow(ctx, `
 		UPDATE courses
-		SET slug = $2, title = $3, description = $4, level = $5, is_published = $6, updated_at = now()
+		SET slug = $2, title = $3, description = $4, level = $5, track_id = NULLIF($6, '')::uuid, is_published = $7, updated_at = now()
 		WHERE id = $1
-		RETURNING `+courseColumns, c.ID, c.Slug, c.Title, c.Description, c.Level, c.IsPublished)
+		RETURNING `+courseColumns, c.ID, c.Slug, c.Title, c.Description, c.Level, c.TrackID, c.IsPublished)
 	return scanCourse(row)
 }
 
