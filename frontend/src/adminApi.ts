@@ -6,6 +6,7 @@ export interface CourseInput {
   title: string
   description: string
   level: CourseLevel
+  track_id?: string
   is_published: boolean
 }
 

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { fetchAdminCourse, createCourse, updateCourse, createLesson, updateLesson, deleteLesson } from '../adminApi'
 import type { CourseInput, LessonInput } from '../adminApi'
+import { fetchTracks } from '../tracksApi'
+import type { Track } from '../tracksApi'
 import type { CourseLevel, Lesson } from '../api'
 
 const levels: CourseLevel[] = ['beginner', 'intermediate', 'advanced']
@@ -16,6 +18,7 @@ interface CourseFormState {
   title: string
   description: string
   level: CourseLevel
+  track_id: string
   is_published: boolean
 }
 
@@ -24,6 +27,7 @@ const emptyCourse: CourseFormState = {
   title: '',
   description: '',
   level: 'beginner',
+  track_id: '',
   is_published: false,
 }
 
@@ -43,6 +47,15 @@ export function AdminCoursePage() {
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [tracks, setTracks] = useState<Track[]>([])
+
+  useEffect(() => {
+    fetchTracks()
+      .then(setTracks)
+      .catch(() => {
+        // tracks are optional in the course form
+      })
+  }, [])
 
   useEffect(() => {
     if (isNew) return
@@ -57,6 +70,7 @@ export function AdminCoursePage() {
           title: body.course.title,
           description: body.course.description,
           level: body.course.level,
+          track_id: body.course.track_id ?? '',
           is_published: body.course.is_published,
         })
         setLoading(false)
@@ -82,6 +96,7 @@ export function AdminCoursePage() {
       title: form.title,
       description: form.description,
       level: form.level,
+      track_id: form.track_id || undefined,
       is_published: form.is_published,
     }
     try {
@@ -175,6 +190,17 @@ export function AdminCoursePage() {
             {levels.map((level) => (
               <option key={level} value={level}>
                 {levelLabels[level]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Раздел подготовки
+          <select value={form.track_id} onChange={(e) => setForm({ ...form, track_id: e.target.value })}>
+            <option value="">— без раздела —</option>
+            {tracks.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.title}
               </option>
             ))}
           </select>

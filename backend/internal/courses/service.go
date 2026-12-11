@@ -64,10 +64,20 @@ func (s *Service) CreateCourse(ctx context.Context, c Course) (Course, error) {
 	if err := validateCourse(c); err != nil {
 		return Course{}, err
 	}
-	created, err := s.repo.CreateCourse(ctx, c)
+	created, err := s.repo.CreateCourse(ctx, Course{
+		Slug:        c.Slug,
+		Title:       c.Title,
+		Description: c.Description,
+		Level:       c.Level,
+		TrackID:     c.TrackID,
+		IsPublished: c.IsPublished,
+	})
 	if err != nil {
 		if isUniqueViolation(err) {
 			return Course{}, fmt.Errorf("%w: slug already exists", ErrConflict)
+		}
+		if isFKViolation(err) {
+			return Course{}, fmt.Errorf("%w: track_id does not exist", ErrValidation)
 		}
 		return Course{}, err
 	}
@@ -113,6 +123,7 @@ func (s *Service) UpdateCourse(ctx context.Context, id string, c Course) (Course
 		Title:       c.Title,
 		Description: c.Description,
 		Level:       c.Level,
+		TrackID:     c.TrackID,
 		IsPublished: c.IsPublished,
 	})
 	if err != nil {
@@ -121,6 +132,9 @@ func (s *Service) UpdateCourse(ctx context.Context, id string, c Course) (Course
 		}
 		if isUniqueViolation(err) {
 			return Course{}, fmt.Errorf("%w: slug already exists", ErrConflict)
+		}
+		if isFKViolation(err) {
+			return Course{}, fmt.Errorf("%w: track_id does not exist", ErrValidation)
 		}
 		return Course{}, err
 	}
@@ -205,12 +219,20 @@ func (s *Service) DeleteLesson(ctx context.Context, lessonID string) error {
 }
 
 func isUniqueViolation(err error) bool {
+	return hasSQLState(err, "23505")
+}
+
+func isFKViolation(err error) bool {
+	return hasSQLState(err, "23503")
+}
+
+func hasSQLState(err error, state string) bool {
 	if err == nil {
 		return false
 	}
 	var pgErr interface{ SQLState() string }
 	if errors.As(err, &pgErr) {
-		return pgErr.SQLState() == "23505"
+		return pgErr.SQLState() == state
 	}
 	return false
 }

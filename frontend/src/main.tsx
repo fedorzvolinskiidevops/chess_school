@@ -18,6 +18,8 @@ import { PuzzleSetsPage } from './pages/PuzzleSetsPage.tsx'
 import { AdminPuzzlesPage } from './pages/AdminPuzzlesPage.tsx'
 import { AdminBannersPage } from './pages/AdminBannersPage.tsx'
 import { SupportPage } from './pages/SupportPage.tsx'
+import { TracksPage } from './pages/TracksPage.tsx'
+import { TrackPage } from './pages/TrackPage.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -25,6 +27,8 @@ createRoot(document.getElementById('root')!).render(
       <Routes>
         <Route element={<PublicLayout />}>
           <Route path="/" element={<App />} />
+          <Route path="/tracks" element={<TracksPage />} />
+          <Route path="/tracks/:slug" element={<TrackPage />} />
           <Route path="/course/:slug" element={<CoursePage />} />
           <Route path="/course/:slug/lesson/:lessonSlug" element={<LessonPage />} />
           <Route path="/login" element={<LoginPage />} />
