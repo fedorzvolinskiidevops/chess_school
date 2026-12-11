@@ -37,6 +37,12 @@ export function AdminLayout() {
           </button>
         </span>
       </header>
+      <nav className="admin-nav">
+        <Link to="/admin">Курсы</Link>
+        <Link to="/admin/slots">Слоты</Link>
+        <Link to="/admin/puzzles">Задачник</Link>
+        {user.role === 'admin' && <Link to="/admin/banners">Баннеры</Link>}
+      </nav>
       <Outlet />
     </div>
   )

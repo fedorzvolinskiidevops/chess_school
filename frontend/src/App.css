@@ -527,3 +527,38 @@
   background: var(--bg);
   color: var(--text-h);
 }
+
+.admin-nav {
+  display: flex;
+  gap: 18px;
+  padding: 0 0 14px;
+  font-size: 15px;
+}
+
+.ad-banner {
+  display: block;
+  position: relative;
+  max-width: 728px;
+  margin: 0 auto 32px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--social-bg);
+}
+
+.ad-banner img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.ad-banner-label {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+}
