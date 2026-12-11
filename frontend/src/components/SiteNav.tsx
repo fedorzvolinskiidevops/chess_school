@@ -17,6 +17,7 @@ export function SiteNav() {
       <Link to="/">Главная</Link>
       <Link to="/sets">Серии</Link>
       <Link to="/puzzles">Задачник</Link>
+      <Link to="/support">Поддержать</Link>
       {user ? (
         <>
           <Link to="/profile">Кабинет</Link>
